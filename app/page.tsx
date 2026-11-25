@@ -1,69 +1,112 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+
+type AnaliseVaga = {
+  empresa: string | null;
+  cargo: string;
+  nivel: string;
+  modelo: string;
+  resumo: string;
+  requisitosQueTenho: string[];
+  requisitosParciais: string[];
+  requisitosQueFaltam: string[];
+  compatibilidade: number;
+  dica: string;
+};
+
+function ListaRequisitos({ titulo, itens = [], cor }: { titulo: string; itens?: string[]; cor: string }) {
+  if (!itens.length) return null;
+
+  return (
+    <div>
+      <h3 className={`font-semibold ${cor}`}>{titulo}</h3>
+      <ul className="list-disc ml-5">
+        {itens.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export default function Home() {
+  const [textoVaga, setTextoVaga] = useState("");
+  const [analise, setAnalise] = useState<AnaliseVaga | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [falhou, setFalhou] = useState(false);
+
+  async function analisarVaga() {
+    setCarregando(true);
+    setAnalise(null);
+    setFalhou(false);
+
+    try {
+      const resposta = await fetch("/api/analyze-job", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ textoVaga }),
+      });
+
+      if (!resposta.ok) {
+        console.error("Erro ao analisar vaga:", resposta.status);
+        setFalhou(true);
+        return;
+      }
+
+      setAnalise(await resposta.json());
+    } catch (erro) {
+      console.error("Erro ao analisar vaga:", erro);
+      setFalhou(true);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="max-w-2xl mx-auto p-8 flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">Radar de Vagas</h1>
+
+      <textarea
+        className="border rounded p-3 h-48 text-black"
+        placeholder="Cole aqui o texto da vaga..."
+        value={textoVaga}
+        onChange={(evento) => setTextoVaga(evento.target.value)}
+      />
+
+      <button
+        className="bg-blue-600 text-white rounded p-3 disabled:opacity-50"
+        onClick={analisarVaga}
+        disabled={carregando || !textoVaga.trim()}
+      >
+        {carregando ? "Analisando..." : "Analisar vaga"}
+      </button>
+
+      {falhou && (
+        <p className="bg-red-50 text-red-700 rounded p-3">Não foi possível analisar a vaga.</p>
+      )}
+
+      {analise && (
+        <section className="border rounded p-5 flex flex-col gap-3">
+          <div className="flex justify-between items-start">
+            <div>
+              <h2 className="text-xl font-bold">{analise.cargo}</h2>
+              <p className="text-sm opacity-70">
+                {analise.empresa ?? "Empresa não informada"} · {analise.nivel} · {analise.modelo}
+              </p>
+            </div>
+            <span className="text-3xl font-bold">{analise.compatibilidade}%</span>
+          </div>
+
+          <p>{analise.resumo}</p>
+
+          <ListaRequisitos titulo="✅ Você tem" itens={analise.requisitosQueTenho} cor="text-green-600" />
+          <ListaRequisitos titulo="🟡 Você tem em parte" itens={analise.requisitosParciais} cor="text-yellow-600" />
+          <ListaRequisitos titulo="❌ Falta" itens={analise.requisitosQueFaltam} cor="text-red-600" />
+
+          <p className="bg-blue-50 text-blue-900 rounded p-3">💡 {analise.dica}</p>
+        </section>
+      )}
+    </main>
   );
 }
