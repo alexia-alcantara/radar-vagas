@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Radar de Vagas
 
-## Getting Started
+Aplicação que usa IA generativa para analisar vagas de tecnologia: extrai os requisitos, compara com um perfil profissional e permite buscar vagas por significado, não só por palavra-chave.
 
-First, run the development server:
+## Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Análise de vagas com IA:** cole a descrição de uma vaga e receba cargo, nível, modelo de trabalho, requisitos atendidos, parciais e faltantes, percentual de compatibilidade e uma dica de preparação.
+- **Busca semântica:** encontre vagas pelo sentido. Buscar "loja virtual" encontra vagas de e-commerce, mesmo sem essas palavras no texto.
+- **Vagas parecidas:** a partir de uma vaga, lista as mais semelhantes.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tecnologias
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Next.js** (App Router, Server Components, Route Handlers) e **TypeScript**
+- **Google Gemini API** (`@google/genai`) para análise e extração de dados em JSON
+- **Embeddings** com `gemini-embedding-001`
+- **Supabase / PostgreSQL** com **pgvector** (índice HNSW e similaridade de cosseno)
+- **Tailwind CSS**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Como funciona
 
-## Learn More
+1. A vaga é enviada para o Gemini com um prompt que define o formato da resposta em JSON.
+2. A análise volta para a tela e, em segundo plano (`after()` do Next.js), a vaga é transformada em embedding e salva no PostgreSQL.
+3. Nas buscas, o texto digitado também vira embedding, e o pgvector retorna as vagas mais próximas por similaridade de cosseno.
 
-To learn more about Next.js, take a look at the following resources:
+## Decisões técnicas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Retry com backoff** quando o modelo está sobrecarregado (erro 503).
+- **Fallback entre modelos** quando a cota de um deles acaba (erro 429).
+- **Timeout** para não deixar a requisição presa quando a API não responde.
+- **Nível de raciocínio baixo** (`thinkingLevel`) para reduzir a latência em uma tarefa de extração simples.
+- **Tipos de tarefa diferentes nos embeddings:** `RETRIEVAL_DOCUMENT` para as vagas e `RETRIEVAL_QUERY` para as buscas.
+- **Row Level Security (RLS)** habilitado; o acesso ao banco acontece só no servidor.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Como rodar
 
-## Deploy on Vercel
+1. Clone o repositório e instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Crie um projeto no [Supabase](https://supabase.com) e rode o SQL de `supabase/schema.sql` no SQL Editor.
+3. Crie uma chave da API do Gemini no [Google AI Studio](https://aistudio.google.com).
+4. Copie `.env.example` para `.env.local` e preencha as variáveis.
+5. Rode o projeto:
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `http://localhost:3000`: análise de vagas
+- `http://localhost:3000/vagas`: vagas salvas e busca semântica
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Próximos passos
+
+- Chat com RAG para responder perguntas sobre as vagas salvas
+- Suporte a múltiplos usuários (multi-tenant) com políticas de RLS
