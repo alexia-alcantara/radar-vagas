@@ -1,9 +1,7 @@
-import { GoogleGenAI } from "@google/genai";
-
+import { ai } from "@/lib/gemini";
 const MODELO_EMBEDDING = "gemini-embedding-001";
 const DIMENSOES = 768;
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 type TipoTarefa = "SEMANTIC_SIMILARITY" | "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 

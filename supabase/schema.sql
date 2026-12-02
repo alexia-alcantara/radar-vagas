@@ -42,3 +42,16 @@ as $$
   order by outra.embedding <=> referencia.embedding
   limit quantidade;
 $$;
+
+create or replace function buscar_contexto_vagas(
+  embedding_busca vector(768),
+  quantidade int default 6
+)
+returns table (id bigint, cargo text, empresa text, analise jsonb, similaridade float)
+language sql stable
+as $$
+  select id, cargo, empresa, analise, 1 - (embedding <=> embedding_busca)
+  from vagas
+  order by embedding <=> embedding_busca
+  limit quantidade;
+$$;

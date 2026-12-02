@@ -1,12 +1,9 @@
-import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { after, NextResponse } from "next/server";
 import { myProfile } from "@/lib/myProfile";
 import { gerarEmbeddings } from "@/lib/embeddings";
+import { gerarTexto } from "@/lib/ia";
 import { supabase } from "@/lib/supabase";
-
-const MODELOS = ["gemini-3.6-flash", "gemini-4-hydrogen"];
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+import type { AnaliseVaga } from "@/lib/tipos";
 
 const instrucoes = `
 Você analisa vagas de emprego de tecnologia para uma candidata.
@@ -27,16 +24,6 @@ Seja honesto: não diga que ela tem algo que não está no perfil.
 Só coloque em "requisitosQueTenho" o que estiver escrito no perfil, sem deduzir.
 Tempo de experiência não é requisito parcial: ou ela atende ou não atende.
 `;
-
-type AnaliseVaga = {
-  empresa: string | null;
-  cargo: string;
-  resumo: string;
-  requisitosQueTenho: string[];
-  requisitosParciais: string[];
-  requisitosQueFaltam: string[];
-  compatibilidade: number;
-};
 
 function montarTextoParaBusca(analise: AnaliseVaga) {
   const requisitos = [
@@ -63,45 +50,6 @@ async function salvarVaga(analise: AnaliseVaga, textoVaga: string) {
   if (error) console.error("Erro ao salvar vaga:", error);
 }
 
-const TEMPO_LIMITE_MS = 30000;
-
-async function gerarAnaliseComRetry(conteudo: string, tentativas = 3) {
-  for (const modelo of MODELOS) {
-    for (let tentativa = 1; tentativa <= tentativas; tentativa++) {
-      try {
-        console.log(`Analisando com ${modelo}, tentativa ${tentativa}`);
-
-        return await ai.models.generateContent({
-          model: modelo,
-          contents: conteudo,
-          config: {
-            responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            abortSignal: AbortSignal.timeout(TEMPO_LIMITE_MS),
-          },
-        });
-      } catch (erro) {
-        const status = (erro as { status?: number }).status;
-        const demorouDemais = (erro as Error).name === "TimeoutError";
-
-        if (status === 429 || demorouDemais) {
-          console.warn(`${modelo} ${demorouDemais ? "não respondeu a tempo" : "sem cota"}, indo para o próximo modelo`);
-          break;
-        }
-
-        if (status !== 503) throw erro;
-
-        console.warn(`${modelo} ocupado, tentativa ${tentativa} de ${tentativas}`);
-        if (tentativa < tentativas) {
-          await new Promise((resolver) => setTimeout(resolver, tentativa * 2000));
-        }
-      }
-    }
-  }
-
-  throw new Error("Nenhum modelo disponível");
-}
-
 export async function POST(request: Request) {
   const { textoVaga } = await request.json();
 
@@ -110,11 +58,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const resposta = await gerarAnaliseComRetry(
-      `${instrucoes}\n\nPERFIL:\n${myProfile}\n\nVAGA:\n${textoVaga}`
+    const textoDaAnalise = await gerarTexto(
+      `${instrucoes}\n\nPERFIL:\n${myProfile}\n\nVAGA:\n${textoVaga}`,
+      true
     );
 
-    const analise: AnaliseVaga = JSON.parse(resposta.text ?? "{}");
+    const analise: AnaliseVaga = JSON.parse(textoDaAnalise || "{}");
     after(() => salvarVaga(analise, textoVaga));
 
     return NextResponse.json(analise);

@@ -8,4 +8,6 @@ Inglês intermediário.
 Mora em Belo Horizonte, prefere trabalho remoto.
 Formada em Sistemas de Informação (Pitágoras, 2019).
 Usa Git e GitHub no dia a dia, com fluxo Git Flow.
+Experiência com SQL (MySQL) e PostgreSQL.
+Projeto pessoal com Next.js (App Router, Route Handlers), Supabase, pgvector, embeddings, RAG e integração com a API do Google Gemini.
 `;
