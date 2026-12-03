@@ -9,4 +9,5 @@ export type AnaliseVaga = {
   requisitosQueFaltam: string[];
   compatibilidade: number;
   dica: string;
+  desejaveisQueFaltam?: string[];
 };

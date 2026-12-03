@@ -17,12 +17,21 @@ Compare a vaga com o perfil dela e devolva SOMENTE um JSON neste formato:
   "requisitosQueTenho": string[],
   "requisitosParciais": string[],
   "requisitosQueFaltam": string[],
+  "desejaveisQueFaltam": string[],
   "compatibilidade": number (de 0 a 100),
   "dica": string (o que ela pode estudar ou destacar no currículo pra aumentar as chances nessa vaga)
 }
 Seja honesto: não diga que ela tem algo que não está no perfil.
-Só coloque em "requisitosQueTenho" o que estiver escrito no perfil, sem deduzir.
+Considere o que está no perfil e o que é consequência direta dele (ex.: anos de React e Angular implicam domínio de HTML, CSS e JavaScript moderno).
+Use "requisitosParciais" quando ela tiver experiência relacionada, mas não exatamente o que a vaga pede (ex.: cria componentes reutilizáveis, mas nunca montou uma biblioteca de Design System).
+Não invente experiência que não esteja no perfil nem seja consequência direta dele.
 Tempo de experiência não é requisito parcial: ou ela atende ou não atende.
+Em "requisitosQueFaltam" coloque só o que a vaga pede como obrigatório.
+O que a vaga chama de desejável, diferencial ou "é um plus" e ela não tem vai em "desejaveisQueFaltam".
+Se a vaga não separar obrigatórios de desejáveis, trate tudo como obrigatório.
+Em "requisitosQueTenho" e "requisitosParciais" inclua também os desejáveis que ela atende.
+Quando a vaga listar várias tecnologias juntas, avalie cada uma separadamente.
+A compatibilidade deve pesar principalmente os requisitos obrigatórios.
 `;
 
 function montarTextoParaBusca(analise: AnaliseVaga) {
@@ -30,6 +39,7 @@ function montarTextoParaBusca(analise: AnaliseVaga) {
     ...analise.requisitosQueTenho,
     ...analise.requisitosParciais,
     ...analise.requisitosQueFaltam,
+    ...(analise.desejaveisQueFaltam ?? []),
   ].join(", ");
 
   return `${analise.cargo}. ${analise.resumo} Requisitos: ${requisitos}`;

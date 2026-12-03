@@ -51,7 +51,14 @@ function MedidorCompatibilidade({ compatibilidade }: { compatibilidade: number }
   );
 }
 
-function GrupoRequisitos({ titulo, itens = [], cor }: { titulo: string; itens?: string[]; cor: string }) {
+type GrupoRequisitosProps = {
+  titulo: string;
+  itens?: string[];
+  desejaveis?: string[];
+  cor: string;
+};
+
+function GrupoRequisitos({ titulo, itens = [], desejaveis = [], cor }: GrupoRequisitosProps) {
   return (
     <div className="p-6">
       <h3 className="flex items-center gap-2 font-medium">
@@ -68,6 +75,19 @@ function GrupoRequisitos({ titulo, itens = [], cor }: { titulo: string; itens?: 
         </ul>
       ) : (
         <p className="mt-4 text-sm text-tinta-suave">Nenhum item.</p>
+      )}
+
+      {desejaveis.length > 0 && (
+        <>
+          <h4 className="mt-6 text-xs font-medium uppercase tracking-wide text-tinta-suave">
+            Desejáveis ({desejaveis.length})
+          </h4>
+          <ul className="mt-3 flex flex-col gap-2.5 text-sm leading-snug text-tinta-suave">
+            {desejaveis.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
@@ -101,7 +121,12 @@ export default function ResultadoAnalise({ analise }: { analise: AnaliseVaga }) 
       <div className="grid md:grid-cols-3 border-t border-linha divide-y md:divide-y-0 md:divide-x divide-linha">
         <GrupoRequisitos titulo="Você tem" itens={analise.requisitosQueTenho} cor="var(--color-tem)" />
         <GrupoRequisitos titulo="Tem em parte" itens={analise.requisitosParciais} cor="var(--color-parcial)" />
-        <GrupoRequisitos titulo="Falta" itens={analise.requisitosQueFaltam} cor="var(--color-falta)" />
+        <GrupoRequisitos
+          titulo="Falta"
+          itens={analise.requisitosQueFaltam}
+          desejaveis={analise.desejaveisQueFaltam}
+          cor="var(--color-falta)"
+        />
       </div>
 
       <footer className="rounded-b-3xl border-t border-linha bg-radar-claro p-6 sm:p-8">
